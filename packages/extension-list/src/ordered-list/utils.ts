@@ -154,7 +154,7 @@ export function collectOrderedListItems(lines: string[]): [OrderedListItem[], nu
       break
     }
 
-    const [, indent, marker, _separator, content] = match
+    const [, indent, marker, separator, content] = match
     const indentLevel = indent.length
     const number = parseInt(marker, 10)
 
@@ -187,7 +187,8 @@ export function collectOrderedListItems(lines: string[]): [OrderedListItem[], nu
         // Strip the indentation only up to the whitespace that is actually present,
         // so an under-indented line (e.g. a single leading space) keeps its first character.
         const leadingWhitespace = nextLine.length - nextLine.trimStart().length
-        const contentIndent = indentLevel + marker.length + 1
+        // The item's text starts after the marker, its separator and a space
+        const contentIndent = indentLevel + marker.length + separator.length + 1
         itemLines.push(nextLine)
         itemContentLines.push(nextLine.slice(Math.min(leadingWhitespace, contentIndent)))
         nextLineIndex += 1
@@ -307,7 +308,13 @@ export function buildNestedStructure(
         })
       }
 
-      const additionalContent = blockLines.join('\n').trim()
+      // Only drop the blank lines around the block content. Trimming the
+      // first line's indentation would leave the following lines more
+      // indented than it, so sibling items would be read as nested ones.
+      const additionalContent = blockLines
+        .join('\n')
+        .replace(/^(?:[ \t]*\n)+/, '')
+        .trimEnd()
       if (additionalContent) {
         const blockTokens = lexer.blockTokens(additionalContent)
         tokens.push(...blockTokens)
